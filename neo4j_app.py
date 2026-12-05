@@ -382,12 +382,10 @@ def main():
         print("================================")
         print("1. Import JSON Data")
         print("2. Create Commit")
-        print("3. Read Commit")
+        print("3. View and Read Commits")
         print("4. Update Commit")
         print("5. Delete Commit")
-        print("6. View Sample Commits")
-        print("7. Count Commit Records")
-        print("8. Exit")
+        print("6. Exit")
 
         choice = input("Enter your choice: ").strip()
 
@@ -398,7 +396,15 @@ def main():
             create_commit()
 
         elif choice == "3":
-            read_commit()
+            count_commits()
+            view_commits()
+
+            answer = input(
+                "\nWould you like to read a specific commit? (y/n): "
+            ).strip().lower()
+
+            if answer == "y":
+                read_commit()
 
         elif choice == "4":
             update_commit()
@@ -407,12 +413,6 @@ def main():
             delete_commit()
 
         elif choice == "6":
-            view_commits()
-
-        elif choice == "7":
-            count_commits()
-
-        elif choice == "8":
             print("Exiting GitHub Archive Hub.")
             break
 
