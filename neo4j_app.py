@@ -12,7 +12,7 @@ from uuid import uuid4
 
 
 # Connection information for local database
-URI = "neo4j://127.0.0.1:7687"
+URI = "bolt://127.0.0.1:7687"
 DATABASE = "neo4j"
 
 # Authentication details
@@ -373,9 +373,77 @@ def count_commits():
     except Exception as e:
         print(f"Count error: {e}")
 
+def most_active_contributors():
+
+    query = """
+        MATCH (a:Contributor)-[:AUTHORED]->(c:Commit)
+        RETURN a.name AS contributor,
+               COUNT(c) AS commits
+        ORDER BY commits DESC
+        LIMIT 10
+    """
+
+    with driver.session(database=DATABASE) as session:
+        results = session.run(query)
+
+        print("\n===== Most Active Contributors =====")
+
+        for record in results:
+            print(
+                f"{record['contributor']}: "
+                f"{record['commits']} commits"
+            )
+
+def repository_similarities():
+
+    query = """
+        MATCH (r:Repository)<-[:BELONGS_TO]-(c:Commit)
+
+        RETURN r.name AS repository,
+               COUNT(c) AS commits
+
+        ORDER BY commits DESC
+        LIMIT 10
+    """
+
+    with driver.session(database=DATABASE) as session:
+        results = session.run(query)
+
+        print("\n===== Repository Activity =====")
+
+        for record in results:
+            print(
+                f"{record['repository']}: "
+                f"{record['commits']} commits"
+            )
+
+def contributor_collaboration():
+
+    query = """
+        MATCH (a:Contributor)-[:AUTHORED]->(c:Commit)
+
+        RETURN a.name AS contributor,
+               COUNT(c) AS commits
+
+        ORDER BY commits DESC
+        LIMIT 10
+    """
+
+    with driver.session(database=DATABASE) as session:
+        results = session.run(query)
+
+        print("\n===== Contributor Collaboration =====")
+
+        for record in results:
+            print(
+                f"{record['contributor']}: "
+                f"{record['commits']} commits"
+            )
+
 
 # Interactive application menu
 def main():
+
     while True:
         print("\n================================")
         print("GitHub Archive Hub - Neo4j")
@@ -385,7 +453,10 @@ def main():
         print("3. View and Read Commits")
         print("4. Update Commit")
         print("5. Delete Commit")
-        print("6. Exit")
+        print("6. Most Active Contributors")
+        print("7. Repository Similarities")
+        print("8. Contributor Collaboration")
+        print("9. Exit")
 
         choice = input("Enter your choice: ").strip()
 
@@ -413,6 +484,15 @@ def main():
             delete_commit()
 
         elif choice == "6":
+            most_active_contributors()
+
+        elif choice == "7":
+            repository_similarities()
+
+        elif choice == "8":
+            contributor_collaboration()
+
+        elif choice == "9":
             print("Exiting GitHub Archive Hub.")
             break
 
