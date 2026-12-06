@@ -351,7 +351,13 @@ def view_commits():
             print("\n------------------------------")
             print("Commit ID:", record["id"])
             print("Contributor:", record["author_name"])
-            print("Message:", record["message"])
+            # Shorten the message for easier viewing
+            message = record["message"] or ""
+
+            if len(message) > 100:
+                message = message[:100] + "..."
+
+            print("Message:", message)
 
     except Exception as e:
         print(f"Read error: {e}")
@@ -373,72 +379,92 @@ def count_commits():
     except Exception as e:
         print(f"Count error: {e}")
 
+# Feature 1 - Most Active Contributors
 def most_active_contributors():
+    try:
+        # Rank contributors by their total number of commits
+        query = """
+            MATCH (a:Contributor)-[:AUTHORED]->(c:Commit)
+            RETURN a.name AS contributor,
+                   COUNT(c) AS commits
+            ORDER BY commits DESC
+            LIMIT 10
+        """
 
-    query = """
-        MATCH (a:Contributor)-[:AUTHORED]->(c:Commit)
-        RETURN a.name AS contributor,
-               COUNT(c) AS commits
-        ORDER BY commits DESC
-        LIMIT 10
-    """
+        with driver.session(database=DATABASE) as session:
+            results = session.run(query)
 
-    with driver.session(database=DATABASE) as session:
-        results = session.run(query)
+            print("\n===== Most Active Contributors =====")
 
-        print("\n===== Most Active Contributors =====")
+            for record in results:
+                print(
+                    f"{record['contributor']}: "
+                    f"{record['commits']} commits"
+                )
 
-        for record in results:
-            print(
-                f"{record['contributor']}: "
-                f"{record['commits']} commits"
-            )
+    except Exception as e:
+        print(f"Contributor analysis error: {e}")
 
-def repository_similarities():
+# Feature 2 - Most Active Repositories
+def most_active_repositories():
+    try:
+        # Rank repositories by their total number of commits
+        query = """
+            MATCH (r:Repository)<-[:BELONGS_TO]-(c:Commit)
+            RETURN r.name AS repository,
+                   COUNT(c) AS commits
+            ORDER BY commits DESC
+            LIMIT 10
+        """
 
-    query = """
-        MATCH (r:Repository)<-[:BELONGS_TO]-(c:Commit)
+        with driver.session(database=DATABASE) as session:
+            results = session.run(query)
 
-        RETURN r.name AS repository,
-               COUNT(c) AS commits
+            print("\n===== Most Active Repositories =====")
 
-        ORDER BY commits DESC
-        LIMIT 10
-    """
+            for record in results:
+                print(
+                    f"{record['repository']}: "
+                    f"{record['commits']} commits"
+                )
 
-    with driver.session(database=DATABASE) as session:
-        results = session.run(query)
+    except Exception as e:
+        print(f"Repository analysis error: {e}")
 
-        print("\n===== Repository Activity =====")
-
-        for record in results:
-            print(
-                f"{record['repository']}: "
-                f"{record['commits']} commits"
-            )
-
+# Feature 3 - Contributor Collaboration
 def contributor_collaboration():
+    try:
+        # Find contributors who have committed to the same repositories
+        query = """
+            MATCH (a:Contributor)-[:AUTHORED]->(:Commit)
+                  -[:BELONGS_TO]->(r:Repository)
+                  <-[:BELONGS_TO]-(:Commit)<-[:AUTHORED]-(b:Contributor)
 
-    query = """
-        MATCH (a:Contributor)-[:AUTHORED]->(c:Commit)
+            WHERE a.name < b.name
 
-        RETURN a.name AS contributor,
-               COUNT(c) AS commits
+            RETURN a.name AS contributor1,
+                   b.name AS contributor2,
+                   COUNT(DISTINCT r) AS shared_repositories
 
-        ORDER BY commits DESC
-        LIMIT 10
-    """
+            ORDER BY shared_repositories DESC
+            LIMIT 10
+        """
 
-    with driver.session(database=DATABASE) as session:
-        results = session.run(query)
+        with driver.session(database=DATABASE) as session:
+            results = session.run(query)
 
-        print("\n===== Contributor Collaboration =====")
+            print("\n===== Contributor Collaboration =====")
+            print("Contributors with shared repositories:")
 
-        for record in results:
-            print(
-                f"{record['contributor']}: "
-                f"{record['commits']} commits"
-            )
+            for record in results:
+                print(
+                    f"{record['contributor1']} and "
+                    f"{record['contributor2']}: "
+                    f"{record['shared_repositories']} shared repositories"
+                )
+
+    except Exception as e:
+        print(f"Collaboration analysis error: {e}")
 
 
 # Interactive application menu
@@ -454,7 +480,7 @@ def main():
         print("4. Update Commit")
         print("5. Delete Commit")
         print("6. Most Active Contributors")
-        print("7. Repository Similarities")
+        print("7. Most Active Repositories")
         print("8. Contributor Collaboration")
         print("9. Exit")
 
@@ -487,7 +513,7 @@ def main():
             most_active_contributors()
 
         elif choice == "7":
-            repository_similarities()
+            most_active_repositories()
 
         elif choice == "8":
             contributor_collaboration()
